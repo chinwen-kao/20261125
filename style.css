@@ -1,0 +1,212 @@
+:root { /* 建立全站共用色彩變數 */
+  color-scheme: light; /* 指定使用明亮介面配色 */
+  font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; /* 設定繁體中文優先字型 */
+  font-synthesis: none; /* 避免瀏覽器合成字型樣式 */
+  text-rendering: optimizeLegibility; /* 提升文字顯示品質 */
+  --ink: #173847; /* 設定主要文字顏色 */
+  --muted: #64828c; /* 設定輔助文字顏色 */
+  --glass: rgba(248, 253, 252, 0.84); /* 設定半透明面板顏色 */
+} /* 結束全站變數設定 */
+* { box-sizing: border-box; } /* 讓尺寸計算包含邊框與內距 */
+html, body { /* 設定頁面鋪滿視窗 */
+  width: 100%; /* 使用完整視窗寬度 */
+  height: 100%; /* 使用完整視窗高度 */
+  margin: 0; /* 移除瀏覽器預設外距 */
+  overflow: hidden; /* 隱藏場景外溢內容 */
+} /* 結束頁面尺寸設定 */
+body { /* 設定場景基底外觀 */
+  background: #c9edf2; /* 以淡藍色銜接水面背景 */
+  color: var(--ink); /* 使用主要文字顏色 */
+} /* 結束頁面基底外觀 */
+#scene-root { /* 讓 three.js 場景填滿整個畫面 */
+  position: fixed; /* 固定場景於視窗 */
+  inset: 0; /* 將場景延伸至四個邊界 */
+  z-index: 0; /* 將 3D 畫面置於最底層 */
+} /* 結束場景容器設定 */
+#scene-loading { /* 在場景啟動前提供載入回饋 */
+  position: fixed; /* 將載入提示固定在畫面中央 */
+  top: 50%; /* 將提示放到視窗垂直中央 */
+  left: 50%; /* 將提示放到視窗水平中央 */
+  z-index: 5; /* 讓載入提示顯示在場景和介面上方 */
+  padding: 14px 18px; /* 增加提示文字周圍留白 */
+  transform: translate(-50%, -50%); /* 修正提示置中位置 */
+  border: 1px solid rgba(255, 255, 255, 0.75); /* 加上柔和亮色外框 */
+  border-radius: 14px; /* 圓潤提示卡四角 */
+  background: var(--glass); /* 使用半透明霧面底色 */
+  color: var(--ink); /* 使用主要文字顏色 */
+  box-shadow: 0 12px 36px rgba(31, 94, 110, 0.13); /* 加入柔和提示陰影 */
+  font-size: 13px; /* 設定清楚易讀的提示字級 */
+} /* 結束載入提示樣式 */
+.load-error { /* 設定場景載入失敗時的提示卡 */
+  position: fixed; /* 將錯誤提示固定在畫面中央 */
+  top: 50%; /* 將錯誤提示放到視窗垂直中央 */
+  left: 50%; /* 將錯誤提示放到視窗水平中央 */
+  z-index: 6; /* 確保錯誤提示不會被其他介面遮住 */
+  width: min(440px, calc(100vw - 32px)); /* 讓錯誤卡適應窄螢幕 */
+  padding: 22px; /* 增加錯誤說明的內距 */
+  transform: translate(-50%, -50%); /* 將錯誤卡置於畫面正中央 */
+  border: 1px solid rgba(255, 255, 255, 0.78); /* 加上柔和亮色外框 */
+  border-radius: 18px; /* 圓潤錯誤卡四角 */
+  background: var(--glass); /* 使用半透明霧面底色 */
+  color: var(--ink); /* 使用主要文字顏色 */
+  box-shadow: 0 12px 36px rgba(31, 94, 110, 0.17); /* 加入柔和錯誤卡陰影 */
+  line-height: 1.65; /* 提高錯誤說明的易讀性 */
+} /* 結束載入錯誤提示樣式 */
+.load-error h1 { /* 設定錯誤卡標題樣式 */
+  margin: 0 0 8px; /* 調整標題與說明之間距 */
+  font-size: 18px; /* 設定錯誤卡標題尺寸 */
+} /* 結束錯誤卡標題樣式 */
+.load-error p { /* 設定錯誤卡說明樣式 */
+  margin: 0; /* 移除段落預設外距 */
+  color: var(--muted); /* 使用輔助文字顏色 */
+  font-size: 13px; /* 設定易讀的說明文字尺寸 */
+} /* 結束錯誤卡說明樣式 */
+.three-canvas { /* 設定 three.js 畫布尺寸 */
+  display: block; /* 移除行內元素預留空間 */
+  width: 100%; /* 配合視窗寬度 */
+  height: 100%; /* 配合視窗高度 */
+  outline: none; /* 移除畫布聚焦外框 */
+} /* 結束 three.js 畫布設定 */
+.p5Canvas { /* 設定 p5.js HUD 畫布 */
+  position: fixed; /* 固定 HUD 畫布於視窗 */
+  inset: 0; /* 讓 HUD 畫布填滿畫面 */
+  z-index: 2; /* 將 HUD 畫布疊在 3D 場景上 */
+  pointer-events: none; /* 讓滑鼠操作穿透 HUD 畫布 */
+} /* 結束 p5.js 畫布設定 */
+.ui-layer { /* 設定 p5.js 產生的介面容器 */
+  position: fixed; /* 固定介面於視窗 */
+  inset: 0; /* 將介面延伸至整個視窗 */
+  z-index: 3; /* 將介面放在場景與 HUD 上方 */
+  pointer-events: none; /* 避免介面空白處阻擋場景拖曳 */
+} /* 結束介面容器設定 */
+.brand-card, .control-card { /* 共用半透明資訊卡片樣式 */
+  position: absolute; /* 依視窗角落定位資訊卡片 */
+  border: 1px solid rgba(255, 255, 255, 0.72); /* 加上柔和亮色邊框 */
+  border-radius: 18px; /* 圓潤卡片四角 */
+  background: var(--glass); /* 使用半透明霧面底色 */
+  box-shadow: 0 12px 36px rgba(31, 94, 110, 0.13); /* 製作柔和浮起陰影 */
+  backdrop-filter: blur(14px); /* 模糊卡片背後景物 */
+  pointer-events: auto; /* 允許卡片內控制元件互動 */
+} /* 結束共用卡片外觀 */
+.brand-card { /* 設定左上角場景標題卡 */
+  top: 24px; /* 與視窗上方保留距離 */
+  left: 24px; /* 與視窗左方保留距離 */
+  width: min(320px, calc(100vw - 48px)); /* 避免窄螢幕卡片超出畫面 */
+  padding: 18px 20px; /* 增加標題卡內距 */
+} /* 結束標題卡位置設定 */
+.eyebrow { /* 設定標題上方的小型分類文字 */
+  margin: 0 0 7px; /* 調整分類文字與標題間距 */
+  color: #438d91; /* 使用青綠色強調分類文字 */
+  font-size: 11px; /* 使用精巧的小字尺寸 */
+  font-weight: 800; /* 加強分類文字辨識度 */
+  letter-spacing: 0.16em; /* 拉開英數字字距 */
+} /* 結束分類文字樣式 */
+.brand-title { /* 設定場景主標題 */
+  margin: 0; /* 移除標題預設外距 */
+  font-size: 24px; /* 設定清楚易讀的標題尺寸 */
+  font-weight: 800; /* 使用粗體凸顯主標題 */
+  letter-spacing: 0.04em; /* 微調繁中字元間距 */
+} /* 結束主標題樣式 */
+.brand-note { /* 設定場景介紹文字 */
+  margin: 8px 0 0; /* 在主標題下方留出空間 */
+  color: var(--muted); /* 使用輔助文字顏色 */
+  font-size: 13px; /* 設定輕巧的說明文字尺寸 */
+  line-height: 1.65; /* 提高多行文字易讀性 */
+} /* 結束場景介紹文字樣式 */
+.control-card { /* 設定右下角操作面板 */
+  right: 24px; /* 與視窗右方保留距離 */
+  bottom: 24px; /* 與視窗下方保留距離 */
+  width: 224px; /* 設定操作面板寬度 */
+  padding: 16px; /* 增加操作面板內距 */
+} /* 結束操作面板位置設定 */
+.control-heading { /* 設定操作面板標題 */
+  margin: 0 0 12px; /* 與下方按鈕拉開距離 */
+  font-size: 13px; /* 設定操作標題尺寸 */
+  font-weight: 800; /* 強調面板標題 */
+} /* 結束操作標題樣式 */
+.stamp-progress { /* 設定左上角的集章進度提示 */
+  display: inline-block; /* 讓進度文字呈現為獨立膠囊 */
+  margin: 12px 0 0; /* 與簡介文字拉開間距 */
+  padding: 7px 11px; /* 增加進度文字內距 */
+  border-radius: 999px; /* 將進度底色製作成膠囊形狀 */
+  background: #e4f2e7; /* 使用淡綠色代表探索進度 */
+  color: #35754b; /* 使用深綠色顯示進度文字 */
+  font-size: 12px; /* 設定集章進度文字尺寸 */
+  font-weight: 800; /* 加強集章進度辨識度 */
+} /* 結束場景狀態樣式 */
+.location-card { /* 設定畫面下方目前地點說明面板 */
+  position: absolute; /* 將說明面板固定在畫面下方中央 */
+  bottom: 72px; /* 為操作提示與右下角控制保留空間 */
+  left: 50%; /* 將面板定位至視窗水平中央 */
+  width: min(390px, calc(100vw - 32px)); /* 讓面板配合窄螢幕縮放 */
+  padding: 13px 17px; /* 增加地點說明文字內距 */
+  transform: translateX(-50%); /* 修正面板水平置中 */
+  border: 1px solid rgba(255, 255, 255, 0.75); /* 加入柔和亮色外框 */
+  border-radius: 15px; /* 圓潤說明面板四角 */
+  background: var(--glass); /* 使用半透明霧面底色 */
+  box-shadow: 0 10px 28px rgba(31, 94, 110, 0.14); /* 加入柔和浮起陰影 */
+  color: #496a70; /* 設定說明文字顏色 */
+  font-size: 12px; /* 設定地點說明文字尺寸 */
+  line-height: 1.6; /* 提高說明文字易讀性 */
+  text-align: center; /* 將地點說明置中 */
+} /* 結束地點說明面板樣式 */
+.location-card strong { /* 設定目前地點名稱樣式 */
+  color: var(--ink); /* 使用主要文字顏色凸顯地點名稱 */
+  font-size: 13px; /* 稍微放大地點名稱文字 */
+} /* 結束地點名稱樣式 */
+.completion-message { /* 設定全部集章完成提示 */
+  margin-top: 5px; /* 與地點說明保留間距 */
+  color: #31834c; /* 使用綠色顯示完成狀態 */
+  font-size: 13px; /* 設定完成提示文字尺寸 */
+  font-weight: 800; /* 強調完成訊息 */
+} /* 結束完成提示樣式 */
+.completion-message:empty { /* 隱藏尚未完成時的空白提示 */
+  display: none; /* 避免空內容佔用說明面板空間 */
+} /* 結束空白完成提示樣式 */
+.control-button { /* 設定介面操作按鈕 */
+  display: block; /* 讓按鈕各自佔滿一行 */
+  width: 100%; /* 延伸按鈕至面板寬度 */
+  min-height: 39px; /* 提供容易點擊的高度 */
+  margin-top: 8px; /* 拉開按鈕之間的距離 */
+  border: 0; /* 移除瀏覽器預設邊框 */
+  border-radius: 11px; /* 圓潤按鈕外觀 */
+  background: #e7f2ef; /* 設定按鈕柔和底色 */
+  color: #23555b; /* 設定按鈕文字顏色 */
+  cursor: pointer; /* 指示按鈕可操作 */
+  font: inherit; /* 沿用介面字型設定 */
+  font-size: 12px; /* 設定按鈕文字尺寸 */
+  font-weight: 700; /* 提高按鈕文字辨識度 */
+  transition: background 160ms ease, transform 160ms ease; /* 製作輕柔互動動畫 */
+} /* 結束按鈕基本樣式 */
+.control-button:hover { /* 設定滑鼠移入按鈕效果 */
+  transform: translateY(-1px); /* 讓按鈕微微浮起 */
+  background: #d7ebe5; /* 加深按鈕底色 */
+} /* 結束按鈕滑入效果 */
+.control-button.primary { /* 設定主要操作按鈕 */
+  background: #177f83; /* 使用青綠色強調主要操作 */
+  color: #ffffff; /* 讓主要按鈕文字清楚易讀 */
+} /* 結束主要按鈕樣式 */
+.control-button.primary:hover { /* 設定主要按鈕滑入效果 */
+  background: #126d72; /* 滑入時加深主要按鈕顏色 */
+} /* 結束主要按鈕滑入效果 */
+.tip-pill { /* 設定底部操作提示 */
+  position: absolute; /* 將提示定位於畫面下方中央 */
+  bottom: 20px; /* 與視窗下方保留距離 */
+  left: 50%; /* 先定位至視窗水平中央 */
+  transform: translateX(-50%); /* 修正提示水平置中 */
+  padding: 9px 14px; /* 增加提示膠囊內距 */
+  border: 1px solid rgba(255, 255, 255, 0.58); /* 增加細緻提示邊框 */
+  border-radius: 999px; /* 製作膠囊形狀 */
+  background: rgba(245, 252, 250, 0.67); /* 設定提示半透明底色 */
+  color: #426b73; /* 設定提示文字顏色 */
+  font-size: 11px; /* 使用小型提示字級 */
+  pointer-events: none; /* 避免提示阻擋場景操作 */
+} /* 結束操作提示樣式 */
+@media (max-width: 640px) { /* 為窄螢幕調整介面配置 */
+  .brand-card { top: 14px; left: 14px; padding: 14px 16px; } /* 縮小窄螢幕標題卡 */
+  .brand-title { font-size: 20px; } /* 縮小窄螢幕主標題 */
+  .brand-note { font-size: 11px; } /* 縮小窄螢幕介紹文字 */
+  .control-card { right: 14px; bottom: 14px; width: 190px; padding: 12px; } /* 縮小窄螢幕控制面板 */
+  .location-card { bottom: 72px; font-size: 11px; } /* 縮小窄螢幕地點說明 */
+  .tip-pill { bottom: 14px; left: 14px; transform: none; max-width: calc(100vw - 232px); font-size: 10px; } /* 將操作提示移至左下角 */
+} /* 結束窄螢幕介面設定 */

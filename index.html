@@ -1,0 +1,16 @@
+<!DOCTYPE html><!-- 宣告 HTML5 文件格式 -->
+<html lang="zh-Hant"><!-- 使用繁體中文作為文件語言 -->
+  <head><!-- 設定頁面中繼資料與程式載入方式 -->
+    <meta charset="utf-8" /><!-- 使用 UTF-8 編碼支援繁體中文 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><!-- 配合不同裝置寬度顯示 -->
+    <title>浮島公園 · 立體漫遊</title><!-- 設定瀏覽器頁籤標題 -->
+    <link rel="stylesheet" type="text/css" href="style.css" /><!-- 載入場景與介面樣式 -->
+    <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script><!-- 以 importmap 載入 three.js 0.160 -->
+    <script src="libraries/p5.min.js"></script><!-- 載入本機 p5.js 作為介面與操作層 -->
+  </head><!-- 結束頁面中繼資料區 -->
+  <body><!-- 建立場景頁面本體 -->
+    <main id="scene-root" aria-label="浮島公園 3D 場景"></main><!-- 提供 three.js 場景掛載位置 -->
+    <div id="scene-loading" role="status">正在載入浮島場景…</div><!-- 在模組下載期間顯示載入狀態 -->
+    <script src="sketch.js"></script><!-- 以一般腳本載入程式以支援直接開啟本機 HTML -->
+  </body><!-- 結束頁面本體 -->
+</html><!-- 結束繁體中文網頁 -->
