@@ -79,7 +79,7 @@ body { /* 設定場景基底外觀 */
   z-index: 3; /* 將介面放在場景與 HUD 上方 */
   pointer-events: none; /* 避免介面空白處阻擋場景拖曳 */
 } /* 結束介面容器設定 */
-.brand-card, .control-card { /* 共用半透明資訊卡片樣式 */
+.brand-card, .control-card, .character-card { /* 共用半透明資訊卡片樣式 */
   position: absolute; /* 依視窗角落定位資訊卡片 */
   border: 1px solid rgba(255, 255, 255, 0.72); /* 加上柔和亮色邊框 */
   border-radius: 18px; /* 圓潤卡片四角 */
@@ -119,11 +119,172 @@ body { /* 設定場景基底外觀 */
   width: 224px; /* 設定操作面板寬度 */
   padding: 16px; /* 增加操作面板內距 */
 } /* 結束操作面板位置設定 */
+.character-card { /* 設定右上角玩家角色面板 */
+  top: 24px; /* 與視窗上方保留距離 */
+  right: 24px; /* 與視窗右方保留距離 */
+  width: 250px; /* 設定角色設定卡寬度 */
+  max-height: calc(100vh - 48px); /* 避免面板超出視窗高度 */
+  overflow-y: auto; /* 窄螢幕時允許面板內容捲動 */
+  padding: 16px; /* 增加角色設定卡內距 */
+} /* 結束角色設定卡位置設定 */
 .control-heading { /* 設定操作面板標題 */
   margin: 0 0 12px; /* 與下方按鈕拉開距離 */
   font-size: 13px; /* 設定操作標題尺寸 */
   font-weight: 800; /* 強調面板標題 */
 } /* 結束操作標題樣式 */
+.quiz-card { /* 設定集章點數學題目對話框 */
+  position: absolute; /* 將答題面板置於畫面中央 */
+  top: 50%; /* 以視窗垂直中央作為定位基準 */
+  left: 50%; /* 以視窗水平中央作為定位基準 */
+  width: min(440px, calc(100vw - 32px)); /* 讓答題面板配合窄螢幕縮放 */
+  padding: 22px; /* 增加答題面板內距 */
+  transform: translate(-50%, -50%); /* 修正面板置中位置 */
+  border: 1px solid rgba(255, 255, 255, 0.82); /* 加入柔和亮色外框 */
+  border-radius: 20px; /* 圓潤答題面板四角 */
+  background: rgba(248, 253, 252, 0.96); /* 使用清晰可讀的霧面底色 */
+  box-shadow: 0 18px 56px rgba(31, 74, 82, 0.24); /* 凸顯答題面板 */
+  pointer-events: auto; /* 允許玩家點選答案 */
+  text-align: center; /* 置中題目內容 */
+} /* 結束數學題目面板樣式 */
+.quiz-title { /* 設定題目地點標題 */
+  margin: 0 0 10px; /* 與題目文字保留間距 */
+  color: #438d91; /* 使用青綠色標示目前地點 */
+  font-size: 13px; /* 設定地點標題尺寸 */
+  font-weight: 800; /* 強調地點標題 */
+} /* 結束題目地點標題樣式 */
+.quiz-prompt { /* 設定數學題目文字 */
+  margin: 0 0 18px; /* 與答案選項保留間距 */
+  color: var(--ink); /* 使用主要文字顏色 */
+  font-size: 28px; /* 放大題目提升可讀性 */
+  font-weight: 800; /* 強調數學題目 */
+} /* 結束數學題目文字樣式 */
+.quiz-options { /* 設定四個答案選項排列 */
+  display: grid; /* 使用格線排列選項 */
+  grid-template-columns: repeat(2, minmax(0, 1fr)); /* 將四個選項排列為兩欄 */
+  gap: 9px; /* 拉開各選項之間的距離 */
+} /* 結束答案選項排列 */
+.quiz-option { /* 設定數學答案按鈕 */
+  min-height: 48px; /* 提供容易點擊的高度 */
+  border: 1px solid #d5e4df; /* 加入柔和選項邊線 */
+  border-radius: 12px; /* 圓潤答案按鈕四角 */
+  background: #ffffff; /* 使用清晰的白色按鈕底 */
+  color: #23555b; /* 使用深青色按鈕文字 */
+  cursor: pointer; /* 指示答案可操作 */
+  font: inherit; /* 沿用介面字型設定 */
+  font-size: 15px; /* 設定答案文字尺寸 */
+  font-weight: 700; /* 提高答案辨識度 */
+  transition: background 160ms ease, border-color 160ms ease; /* 製作柔和互動效果 */
+} /* 結束數學答案按鈕樣式 */
+.quiz-option:hover { /* 設定滑鼠移入答案按鈕效果 */
+  border-color: #6cb5ae; /* 加強選項外框 */
+  background: #e7f2ef; /* 加深選項底色 */
+} /* 結束答案按鈕滑入效果 */
+.quiz-feedback { /* 設定答題正誤訊息 */
+  min-height: 24px; /* 保留答題回饋顯示空間 */
+  margin: 14px 0 0; /* 與答案選項保留距離 */
+  color: #31834c; /* 使用綠色顯示正確答案 */
+  font-size: 14px; /* 設定答題回饋尺寸 */
+  font-weight: 800; /* 強調答題結果 */
+} /* 結束答題回饋樣式 */
+.quiz-feedback.incorrect { /* 設定錯誤答案提示 */
+  color: #c44d49; /* 使用紅色顯示答錯訊息 */
+} /* 結束錯誤答案提示樣式 */
+.quiz-continue { /* 設定答對後的繼續探索按鈕 */
+  margin-top: 8px; /* 與答題結果保留距離 */
+} /* 結束繼續探索按鈕樣式 */
+.multiplayer-status { /* 設定多人連線狀態訊息 */
+  margin: 8px 0 12px; /* 與多人加入和排行榜區塊保留距離 */
+  color: #35754b; /* 使用綠色代表正常連線 */
+  font-size: 11px; /* 設定狀態文字尺寸 */
+  line-height: 1.5; /* 提升狀態文字易讀性 */
+} /* 結束多人連線狀態樣式 */
+.multiplayer-status.error { /* 設定多人連線錯誤訊息 */
+  color: #b7433f; /* 使用紅色醒目呈現錯誤 */
+} /* 結束多人連線錯誤樣式 */
+.multiplayer-heading { /* 設定多人排行榜與聊天標題 */
+  margin: 14px 0 6px; /* 區分角色設定與多人遊戲功能 */
+  padding-top: 10px; /* 與前一區塊保留空間 */
+  border-top: 1px solid rgba(67, 117, 121, 0.18); /* 以細線區隔設定區塊 */
+} /* 結束多人區塊標題樣式 */
+.multiplayer-rank { /* 設定多人排行榜清單 */
+  margin: 0; /* 移除清單預設外距 */
+  padding-left: 24px; /* 保留排名數字空間 */
+  color: #35535a; /* 使用清晰深青色文字 */
+  font-size: 11px; /* 配合窄面板設定文字尺寸 */
+  line-height: 1.55; /* 增加排名項目垂直間距 */
+} /* 結束多人排行榜清單樣式 */
+.multiplayer-rank:empty { /* 隱藏沒有玩家時的空排行榜 */
+  display: none; /* 避免空清單佔用面板空間 */
+} /* 結束空排行榜樣式 */
+.multiplayer-rank li { /* 設定單一排行榜成績 */
+  padding: 2px 0; /* 增加每筆成績的垂直留白 */
+  overflow-wrap: anywhere; /* 避免長暱稱撐開設定面板 */
+} /* 結束排行榜項目樣式 */
+.multiplayer-chat-log { /* 設定多人聊天訊息區 */
+  max-height: 112px; /* 限制聊天訊息區高度 */
+  margin: 0; /* 移除清單預設外距 */
+  padding: 7px 9px; /* 為聊天內容增加留白 */
+  overflow-y: auto; /* 訊息較多時允許捲動 */
+  border: 1px solid rgba(67, 117, 121, 0.18); /* 區隔聊天內容與其他介面 */
+  border-radius: 9px; /* 圓潤聊天訊息區 */
+  background: rgba(255, 255, 255, 0.56); /* 使用淺色聊天底 */
+  color: #35535a; /* 使用清晰深青色文字 */
+  font-size: 11px; /* 配合窄面板設定聊天字級 */
+  line-height: 1.5; /* 提高聊天訊息可讀性 */
+  list-style: none; /* 隱藏清單項目前的項目符號 */
+} /* 結束多人聊天訊息區樣式 */
+.multiplayer-chat-log:empty { /* 設定尚未收到聊天訊息的空白區 */
+  display: none; /* 不顯示空聊天清單 */
+} /* 結束空白聊天清單樣式 */
+.multiplayer-chat-log li { /* 設定單則多人聊天訊息 */
+  padding: 2px 0; /* 拉開各則聊天訊息間距 */
+  overflow-wrap: anywhere; /* 避免長訊息超出面板 */
+} /* 結束單則聊天訊息樣式 */
+.field-label { /* 設定角色欄位標籤 */
+  color: var(--muted); /* 使用輔助文字顏色 */
+  font-size: 12px; /* 設定欄位標籤尺寸 */
+  font-weight: 700; /* 提高欄位標籤辨識度 */
+} /* 結束角色欄位標籤樣式 */
+.text-input { /* 設定玩家暱稱輸入欄位 */
+  width: 100%; /* 讓輸入欄位配合面板寬度 */
+  min-height: 36px; /* 提供容易操作的輸入高度 */
+  margin: 6px 0 10px; /* 與相鄰欄位保留距離 */
+  padding: 7px 10px; /* 增加輸入文字周圍留白 */
+  border: 1px solid #d5e4df; /* 加入柔和輸入框邊線 */
+  border-radius: 9px; /* 圓潤輸入框四角 */
+  background: rgba(255, 255, 255, 0.82); /* 使用清爽淺色輸入底 */
+  color: var(--ink); /* 使用主要文字顏色 */
+  font: inherit; /* 沿用介面字型設定 */
+  font-size: 13px; /* 設定輸入文字尺寸 */
+} /* 結束玩家暱稱輸入欄位樣式 */
+.color-row { /* 設定顏色欄位排列 */
+  display: flex; /* 將顏色名稱與選色器排列在同一列 */
+  align-items: center; /* 垂直置中欄位內容 */
+  justify-content: space-between; /* 將選色器推至右側 */
+  min-height: 36px; /* 為色彩欄位保留操作空間 */
+} /* 結束顏色欄位排列 */
+.color-input { /* 設定顏色選擇器尺寸 */
+  width: 42px; /* 設定小巧的選色器寬度 */
+  height: 28px; /* 設定小巧的選色器高度 */
+  padding: 2px; /* 保留選色器外框空間 */
+  border: 1px solid #d5e4df; /* 加入柔和選色器邊線 */
+  border-radius: 7px; /* 圓潤選色器四角 */
+  background: #ffffff; /* 設定選色器外框底色 */
+  cursor: pointer; /* 指示選色器可操作 */
+} /* 結束顏色選擇器樣式 */
+.toggle-option { /* 設定帽子、背包與寵物選項 */
+  display: flex; /* 將核取方塊與文字放在同一列 */
+  align-items: center; /* 垂直置中選項內容 */
+  gap: 8px; /* 拉開核取方塊與文字距離 */
+  min-height: 32px; /* 提供容易點擊的選項高度 */
+  color: var(--ink); /* 使用主要文字顏色 */
+  font-size: 12px; /* 設定選項文字尺寸 */
+  font-weight: 600; /* 提高選項文字辨識度 */
+  cursor: pointer; /* 指示選項可操作 */
+} /* 結束角色選項樣式 */
+.toggle-option input { /* 設定角色選項核取方塊 */
+  accent-color: #177f83; /* 使用場景青綠色強調已選狀態 */
+} /* 結束核取方塊樣式 */
 .stamp-progress { /* 設定左上角的集章進度提示 */
   display: inline-block; /* 讓進度文字呈現為獨立膠囊 */
   margin: 12px 0 0; /* 與簡介文字拉開間距 */
@@ -133,6 +294,7 @@ body { /* 設定場景基底外觀 */
   color: #35754b; /* 使用深綠色顯示進度文字 */
   font-size: 12px; /* 設定集章進度文字尺寸 */
   font-weight: 800; /* 加強集章進度辨識度 */
+  line-height: 1.55; /* 讓五個狀態符號清楚分行顯示 */
 } /* 結束場景狀態樣式 */
 .location-card { /* 設定畫面下方目前地點說明面板 */
   position: absolute; /* 將說明面板固定在畫面下方中央 */
@@ -207,6 +369,7 @@ body { /* 設定場景基底外觀 */
   .brand-title { font-size: 20px; } /* 縮小窄螢幕主標題 */
   .brand-note { font-size: 11px; } /* 縮小窄螢幕介紹文字 */
   .control-card { right: 14px; bottom: 14px; width: 190px; padding: 12px; } /* 縮小窄螢幕控制面板 */
+  .character-card { top: 145px; right: 14px; width: 190px; max-height: calc(100vh - 245px); padding: 12px; } /* 將角色設定卡移至標題卡下方 */
   .location-card { bottom: 72px; font-size: 11px; } /* 縮小窄螢幕地點說明 */
   .tip-pill { bottom: 14px; left: 14px; transform: none; max-width: calc(100vw - 232px); font-size: 10px; } /* 將操作提示移至左下角 */
 } /* 結束窄螢幕介面設定 */

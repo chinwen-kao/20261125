@@ -1,6 +1,7 @@
 Promise.all([import("three"), import("three/addons/controls/OrbitControls.js")]).then(([THREE, controlsModule]) => { // 動態載入 three.js 以避開本機模組腳本的來源限制
 const OrbitControls = controlsModule.OrbitControls; // 取得滑鼠與觸控相機控制器
 const loading = document.getElementById("scene-loading"); // 取得場景載入狀態提示
+const SERVER_URL = 'https://cfchen58.synology.me:3443'; // 設定老師全班共用多人伺服器網址
 if (loading) loading.remove(); // 在場景程式啟動後移除載入提示
 const root = document.getElementById("scene-root"); // 取得 3D 場景掛載節點
 const scene = new THREE.Scene(); // 建立浮島公園場景
@@ -279,21 +280,25 @@ function makeChibi(options = {}) { // 建立可設定服飾外觀與路線的 Q 
     eye.position.set(side * 0.085, 1.55, 0.259); // 將眼睛放在頭部正面
     person.add(eye); // 將眼睛加入人物
   } // 結束人物雙眼配置
+  let hatGroup = null; // 保存可切換顯示的帽子群組
   if (hat) { // 依照參數為人物加上帽子
+    hatGroup = new THREE.Group(); // 建立帽子零件的共同群組
     const hatMaterial = material(options.hatColor || "#e5b64a", 0.84); // 建立可指定顏色的帽子材質
     const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.055, 8), hatMaterial); // 以低面數圓柱建立帽簷
     brim.position.y = 1.79; // 將帽簷放在頭頂上方
-    person.add(brim); // 將帽簷加入人物
+    hatGroup.add(brim); // 將帽簷加入帽子群組
     const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.19, 8), hatMaterial); // 建立圓柱形帽冠
     crown.position.y = 1.9; // 將帽冠放在帽簷中央
     crown.castShadow = true; // 讓帽冠投射柔和陰影
-    person.add(crown); // 將帽冠加入人物
+    hatGroup.add(crown); // 將帽冠加入帽子群組
+    person.add(hatGroup); // 將帽子群組加入人物
   } // 結束帽子建立
+  let backpackMesh = null; // 保存可切換顯示的背包網格
   if (backpack) { // 依照參數為人物加上背包
-    const bag = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.4, 0.16), material(options.backpackColor || "#c77848", 0.92)); // 建立低調方形背包
-    bag.position.set(0, 1.01, -0.235); // 將背包放在人物背後
-    bag.castShadow = true; // 讓背包投射柔和陰影
-    person.add(bag); // 將背包加入人物
+    backpackMesh = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.4, 0.16), material(options.backpackColor || "#c77848", 0.92)); // 建立低調方形背包
+    backpackMesh.position.set(0, 1.01, -0.235); // 將背包放在人物背後
+    backpackMesh.castShadow = true; // 讓背包投射柔和陰影
+    person.add(backpackMesh); // 將背包加入人物
   } // 結束背包建立
   const shoulderJoints = []; // 保存左右肩膀關節供手臂擺動
   for (const side of [-1, 1]) { // 為人物建立左右兩側活動手臂
@@ -325,6 +330,7 @@ function makeChibi(options = {}) { // 建立可設定服飾外觀與路線的 Q 
     hip.add(shoe); // 將鞋子連接到髖關節
     hipJoints.push(hip); // 保存髖關節以供步行動畫控制
   } // 結束左右腿部關節配置
+  person.userData.appearance = { shirt, hair, hat: hatGroup, backpack: backpackMesh }; // 保存可即時調整的角色外觀
   person.userData.walk = { root: person, shoulders: shoulderJoints, hips: hipJoints, route, speed, phase }; // 保存人物動畫關節與行走路線
   walkers.push(person.userData.walk); // 將人物加入全場景行走動畫清單
   return person; // 回傳已建立的人物物件供後續調整
@@ -448,14 +454,14 @@ islandGroups.forEach(({ theme, center }, islandIndex) => { // 逐一裝飾公園
   } // 結束目前島嶼居民配置
 }); // 完成五座主題平台的景觀與人物配置
 const stampLocations = [ // 設定分布於五座主題島的集章地點
-  { name: "中央公園", description: "在中央噴泉旁歇歇腳，欣賞環繞步道與綠樹。", position: [0, 0.64, 2.38] }, // 將第一個集章點放在公園南側步道
-  { name: "西區街角", description: "漫步暖色住宅街，看看窗台與街角燈光。", position: [-8.8, 0.64, 2.38] }, // 將第二個集章點放在西側城市
-  { name: "東區街角", description: "走進繽紛摩登街區，發現城市裡的日常風景。", position: [8.8, 0.64, 2.38] }, // 將第三個集章點放在東側城市
-  { name: "未來科技城", description: "抬頭欣賞玻璃高塔與環繞主塔的科技光環。", position: [0, 0.64, -11.18] }, // 將第四個集章點放在北側科技城
-  { name: "田園農村", description: "沿著稻田走到農舍，感受寧靜的鄉村風光。", position: [0, 0.64, 11.18] } // 將第五個集章點放在南側農村
+  { name: "中央公園", description: "在中央噴泉旁歇歇腳，欣賞環繞步道與綠樹。", question: "8 + 7 = ？", options: ["14", "15", "16", "17"], answer: 1, position: [0, 0.64, 2.38] }, // 將第一題放在公園南側步道
+  { name: "西區街角", description: "漫步暖色住宅街，看看窗台與街角燈光。", question: "18 - 9 = ？", options: ["7", "8", "9", "10"], answer: 2, position: [-8.8, 0.64, 2.38] }, // 將第二題放在西側城市
+  { name: "東區街角", description: "走進繽紛摩登街區，發現城市裡的日常風景。", question: "6 × 4 = ？", options: ["20", "22", "24", "28"], answer: 2, position: [8.8, 0.64, 2.38] }, // 將第三題放在東側城市
+  { name: "未來科技城", description: "抬頭欣賞玻璃高塔與環繞主塔的科技光環。", question: "32 ÷ 4 = ？", options: ["6", "7", "8", "9"], answer: 2, position: [0, 0.64, -11.18] }, // 將第四題放在北側科技城
+  { name: "田園農村", description: "沿著稻田走到農舍，感受寧靜的鄉村風光。", question: "15 + 17 = ？", options: ["30", "31", "32", "33"], answer: 2, position: [0, 0.64, 11.18] } // 將第五題放在南側農村
 ]; // 結束五個集章地點設定
 const stamps = stampLocations.map((location, index) => { // 為每個集章地點建立地面橘色圓環
-  const fill = new THREE.Mesh(new THREE.CircleGeometry(0.56, 32), new THREE.MeshBasicMaterial({ color: "#ff9b43", transparent: true, opacity: 0.2, depthWrite: false })); // 建立半透明橘色圓形底色
+  const fill = new THREE.Mesh(new THREE.CircleGeometry(0.56, 32), new THREE.MeshBasicMaterial({ color: "#f28a32", transparent: true, opacity: 0, depthWrite: false })); // 建立答對後顯示的橘色實心圓
   fill.rotation.x = -Math.PI / 2; // 將圓形底色平放在地面
   fill.position.set(location.position[0], location.position[1] - 0.012, location.position[2]); // 將底色貼近平臺或橋面
   scene.add(fill); // 將圓形底色加入場景
@@ -465,9 +471,72 @@ const stamps = stampLocations.map((location, index) => { // 為每個集章地�
   ring.position.set(location.position[0], location.position[1], location.position[2]); // 將圓環置於底色正上方
   ring.userData.stampIndex = index; // 標記圓環所屬的集章編號
   scene.add(ring); // 將圓環加入場景
-  return { ...location, collected: false, ring, fill, position3: new THREE.Vector3(...location.position) }; // 保存地點資料、地面物件與集章狀態
+  return { ...location, collected: false, attempts: 0, ring, fill, position3: new THREE.Vector3(...location.position) }; // 保存地點資料、答題狀態與地面物件
 }); // 完成五個地面集章圈
 const playerCharacter = makeChibi({ position: [-1.4, 2.35], shirtColor: "#e96f58", hairColor: "#45312c", pantsColor: "#344f68", hat: true, backpack: true, hatColor: "#f2bc48", speed: 0 }); // 建立可由玩家操作的公園導覽員
+const createNameTag = (initialName) => { // 建立玩家或遠端角色的暱稱標籤
+  const canvas = document.createElement("canvas"); // 建立暱稱文字貼圖畫布
+  canvas.width = 512; // 設定暱稱貼圖寬度
+  canvas.height = 128; // 設定暱稱貼圖高度
+  const context = canvas.getContext("2d"); // 取得暱稱貼圖繪圖環境
+  const texture = new THREE.CanvasTexture(canvas); // 將暱稱畫布轉為 Three.js 貼圖
+  texture.colorSpace = THREE.SRGBColorSpace; // 以標準螢幕色彩呈現暱稱
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false })); // 建立面向相機的暱稱標籤
+  sprite.position.set(0, 2.3, 0); // 將暱稱標籤放在角色頭頂上方
+  sprite.scale.set(1.7, 0.43, 1); // 設定暱稱標籤顯示尺寸
+  const update = (name) => { // 更新暱稱文字貼圖
+    const nickname = Array.from(String(name || "").trim()).slice(0, 12).join(""); // 去除空白並限制最多十二個字
+    context.clearRect(0, 0, canvas.width, canvas.height); // 清除上一個暱稱畫面
+    if (!nickname) { sprite.visible = false; texture.needsUpdate = true; return; } // 空白暱稱時隱藏標籤
+    sprite.visible = true; // 顯示有暱稱的角色標籤
+    context.fillStyle = "rgba(248, 253, 252, 0.92)"; // 設定暱稱膠囊底色
+    context.strokeStyle = "rgba(255, 255, 255, 0.98)"; // 設定暱稱膠囊外框
+    context.lineWidth = 8; // 設定暱稱膠囊外框粗細
+    context.beginPath(); // 開始繪製圓角暱稱膠囊
+    context.roundRect(8, 8, 496, 112, 52); // 繪製暱稱標籤背景
+    context.fill(); // 填滿暱稱標籤背景
+    context.stroke(); // 繪製暱稱標籤外框
+    context.fillStyle = "#173847"; // 設定暱稱文字顏色
+    context.font = 'bold 52px "Noto Sans TC", "Microsoft JhengHei", sans-serif'; // 設定支援繁體中文的暱稱字型
+    context.textAlign = "center"; // 將暱稱文字水平置中
+    context.textBaseline = "middle"; // 將暱稱文字垂直置中
+    context.fillText(nickname, 256, 64, 460); // 將玩家暱稱繪製至標籤
+    texture.needsUpdate = true; // 更新 Three.js 暱稱貼圖
+  }; // 結束暱稱貼圖更新
+  update(initialName); // 繪製初始暱稱
+  return { sprite, update }; // 回傳暱稱精靈與更新函式
+}; // 結束暱稱標籤建立
+const playerNameTag = createNameTag("小旅人"); // 建立玩家角色的暱稱標籤
+playerCharacter.add(playerNameTag.sprite); // 將暱稱標籤加入玩家角色
+const updatePlayerName = (name) => playerNameTag.update(name); // 更新玩家頭頂暱稱
+const pet = new THREE.Group(); // 建立跟隨玩家的寵物群組
+pet.position.set(0.52, 0, -0.22); // 將寵物放在玩家身旁
+pet.scale.setScalar(0.72); // 將寵物縮放成適合角色比例的大小
+const petBody = new THREE.Mesh(new THREE.SphereGeometry(0.2, 9, 7), material("#d89a5b", 0.9)); // 建立寵物身體
+petBody.scale.set(1.1, 0.82, 1.28); // 調整寵物身體比例
+petBody.position.set(0, 0.36, -0.05); // 將寵物身體放在腳部上方
+pet.add(petBody); // 將寵物身體加入群組
+const petHead = new THREE.Mesh(new THREE.SphereGeometry(0.16, 9, 7), material("#e8b878", 0.88)); // 建立寵物頭部
+petHead.position.set(0, 0.43, 0.17); // 將寵物頭部放在身體前方
+pet.add(petHead); // 將寵物頭部加入群組
+for (const side of [-1, 1]) { // 在寵物頭頂兩側建立耳朵
+  const ear = new THREE.Mesh(new THREE.SphereGeometry(0.075, 7, 5), material("#b8754e", 0.9)); // 建立圓潤的寵物耳朵
+  ear.scale.set(0.75, 1.25, 0.62); // 將耳朵調整成直立形狀
+  ear.position.set(side * 0.11, 0.55, 0.13); // 將耳朵放在寵物頭部兩側
+  pet.add(ear); // 將耳朵加入寵物群組
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 5), material("#33454a", 0.7)); // 建立寵物眼睛
+  eye.position.set(side * 0.06, 0.45, 0.315); // 將眼睛放在寵物臉部前方
+  pet.add(eye); // 將眼睛加入寵物群組
+  const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.13, 3, 5), material("#b8754e", 0.9)); // 建立寵物腿部
+  leg.position.set(side * 0.11, 0.13, 0.025); // 將腿部放在寵物身體下方
+  pet.add(leg); // 將腿部加入寵物群組
+} // 完成寵物五官與腿部
+const petNose = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 5), material("#4a3834", 0.8)); // 建立寵物鼻子
+petNose.position.set(0, 0.4, 0.325); // 將鼻子放在寵物臉部前端
+pet.add(petNose); // 將鼻子加入寵物群組
+playerCharacter.add(pet); // 將寵物加入玩家以便跟隨移動
+playerCharacter.userData.appearance.pet = pet; // 保存寵物供設定面板切換顯示
+updatePlayerName("小旅人"); // 設定預設玩家暱稱
 const playerWalk = playerCharacter.userData.walk; // 取得玩家角色的動畫關節資料
 playerWalk.isPlayer = true; // 標記玩家角色以便套用方向鍵與自動尋路
 playerWalk.isMoving = false; // 設定玩家初始為站立狀態
@@ -480,6 +549,32 @@ let locationDescription; // 保存畫面下方的地點說明面板
 let locationText; // 保存面板內可更新的地點說明文字
 let completionMessage; // 保存集滿五個地點後的完成訊息
 let stampLabelHitBoxes = []; // 保存 p5 繪製的集章標籤滑鼠命中範圍
+let quizPanel; // 保存數學題目面板
+let quizTitle; // 保存目前題目的地點標題
+let quizPrompt; // 保存目前題目文字
+let quizFeedback; // 保存答題正誤提示
+let quizAnswerButtons = []; // 保存四個選項按鈕
+let quizContinueButton; // 保存答對後關閉題目面板的按鈕
+let activeStampIndex = -1; // 保存目前正在作答的集章點
+const bonusQuestion = { question: "9 × 7 = ？", options: ["56", "63", "72", "81"], answer: 1 }; // 設定第六題加碼數學題
+let bonusAttempts = 0; // 記錄第六題答錯次數
+let bonusCompleted = false; // 記錄第六題是否答對
+let correctQuestionCount = 0; // 保存本局累計答對題數
+let firstTryCorrectCount = 0; // 保存本局第一次就答對題數
+let localPlayerId = ""; // 保存伺服器核發的本機玩家識別碼
+let lastPositionSentAt = 0; // 記錄上次同步位置的時間
+let multiplayerStatus; // 保存多人連線狀態文字
+let multiplayerRankList; // 保存多人排行榜清單
+let multiplayerNicknameInput; // 保存多人加入使用的暱稱欄位
+let multiplayerCharacterSelect; // 保存多人加入使用的角色編號選單
+let multiplayerChatInput; // 保存多人聊天輸入欄位
+let multiplayerChatLog; // 保存多人聊天訊息區
+const remotePlayers = new Map(); // 以伺服器玩家識別碼保存遠端角色
+const remoteAppearances = new Map(); // 以玩家識別碼保存 MP 自訂訊息同步的角色外觀
+const remoteOutfits = [ // 為遠端玩家角色編號準備預設外觀
+  ["#e96f58", "#45312c"], ["#5798aa", "#38343f"], ["#58ced0", "#303f70"],
+  ["#d9ab4e", "#62442f"], ["#7bb47d", "#51382b"], ["#df826d", "#47342f"]
+]; // 結束遠端角色外觀設定
 const playerRadius = 0.23; // 設定角色在地面的碰撞半徑
 const worldMinimum = -13; // 設定尋路網格世界座標起點
 const gridSpacing = 0.25; // 設定可通過狹窄橋面的細密尋路格距
@@ -631,19 +726,210 @@ const updateAutoMovement = (deltaTime) => { // 讓角色沿著已規劃的點擊
   } // 結束本影格自動移動
   if (pathWaypoint >= autoPath.length) { autoPath = []; playerWalk.isMoving = false; } // 抵達終點後清除路線並停止步行動畫
 }; // 結束滑鼠點選自動行走更新
-const collectReachedStamps = () => { // 檢查玩家是否走進尚未收集的集章圈
-  stamps.forEach((stamp, index) => { // 逐一檢查五個集章地點
-    if (stamp.collected || Math.hypot(playerCharacter.position.x - stamp.position[0], playerCharacter.position.z - stamp.position[2]) > 0.62) return; // 略過已完成或距離過遠的地點
-    stamp.collected = true; // 將進入圓圈的地點標示為已集章
-    stamp.ring.material.color.set("#47b96b"); // 將橘色圓環更新為集章完成的綠色
-    stamp.fill.material.color.set("#55c77b"); // 將圓環底色更新為淡綠色
-    stamp.fill.material.opacity = 0.27; // 提高完成圓圈的可見度
-    selectedStampIndex = index; // 選取已集章地點以顯示介紹
-    if (stampProgressLabel) stampProgressLabel.html(`集章進度　${stamps.filter((item) => item.collected).length} / ${stamps.length}`); // 更新左上角集章數量
-    if (locationText) locationText.html(`<strong>${String(index + 1).padStart(2, "0")}　${stamp.name}</strong><br>${stamp.description}`); // 在畫面下方顯示已造訪地點介紹
-    if (stamps.every((item) => item.collected) && completionMessage) completionMessage.html("🎉 五座浮島全部探索完成！"); // 集滿五個圓圈時顯示完成訊息
-  }); // 完成五處集章狀態檢查
-}; // 結束集章完成判定
+const updateStampProgress = () => { // 更新左上角集章與六題答題進度
+  const completed = stamps.filter((stamp) => stamp.collected).length; // 計算已答對的集章點數量
+  const marks = stamps.map((stamp) => stamp.collected ? "✓" : "○").join("　"); // 以勾號和空心圓標示各集章點
+  if (stampProgressLabel) stampProgressLabel.html(`集章 ${completed} / ${stamps.length}　答題 ${correctQuestionCount} / 6<br>${marks}`); // 顯示集章勾號及答題數量
+}; // 結束集章進度更新
+const showStampQuestion = (index) => { // 顯示抵達集章點後的數學選擇題
+  const stamp = stamps[index]; // 讀取目前集章點的題目資料
+  if (!stamp || stamp.collected || activeStampIndex !== -1) return; // 略過無效、已答對或正在作答的題目
+  activeStampIndex = index; // 設定目前作答的集章點
+  selectedStampIndex = index; // 標記目前選取的地點
+  quizTitle.html(`${String(index + 1).padStart(2, "0")}　${stamp.name}`); // 顯示集章點名稱
+  quizPrompt.html(stamp.question); // 顯示數學題目
+  quizFeedback.html(""); // 清除前一題的答題結果
+  quizFeedback.removeClass("incorrect"); // 清除錯誤提示樣式
+  quizAnswerButtons.forEach((button, optionIndex) => { button.html(`${String.fromCharCode(65 + optionIndex)}.　${stamp.options[optionIndex]}`); button.show(); }); // 顯示四個新選項
+  quizContinueButton.hide(); // 尚未答對前隱藏繼續按鈕
+  quizPanel.show(); // 顯示數學題目面板
+}; // 結束數學題目顯示
+const emitMultiplayerProgress = () => { // 將本機六題答題進度同步至全班共用伺服器
+  if (window.MP && MP.joined) MP.progress(correctQuestionCount, firstTryCorrectCount); // 使用老師 MP API 回報答對題數與首次答對題數
+}; // 結束多人答題進度同步
+const submitStampAnswer = (optionIndex) => { // 檢查選擇題答案並更新集章與多人進度
+  const isBonus = activeStampIndex === -2; // 判斷目前是否正在回答第六題加碼題
+  const stamp = isBonus ? null : stamps[activeStampIndex]; // 取得目前集章題目或加碼題狀態
+  if ((!isBonus && (!stamp || stamp.collected)) || (isBonus && bonusCompleted)) return; // 略過已完成或無效的答題操作
+  const question = isBonus ? bonusQuestion : stamp; // 取得目前題目的選項與正確答案
+  const previousAttempts = isBonus ? bonusAttempts : stamp.attempts; // 取得目前題目的錯誤次數
+  if (optionIndex !== question.answer) { // 判斷玩家是否選錯
+    if (isBonus) bonusAttempts += 1; else stamp.attempts += 1; // 記錄本題答錯次數
+    quizFeedback.html("✗ 答錯了，再試一次！"); // 顯示叉號並允許重選
+    quizFeedback.addClass("incorrect"); // 將錯誤提示標示為紅色
+    return; // 保留題目供玩家再次作答
+  } // 結束錯誤答案處理
+  if (isBonus) bonusCompleted = true; // 記錄第六題加碼題答對
+  if (!isBonus) { // 集章點題目答對後填滿地圖圓圈
+    stamp.collected = true; // 記錄此集章點已答對
+    stamp.fill.position.y = stamp.position[1] + 0.005; // 將實心圓放在空心圓圈上方
+    stamp.fill.material.transparent = false; // 讓答對後的橘色圓點完全不透明
+    stamp.fill.material.opacity = 1; // 顯示實心橘色圓點
+    stamp.fill.material.depthWrite = true; // 讓實心圓正確遮擋其後方物件
+  } // 結束集章圓圈完成狀態
+  correctQuestionCount += 1; // 累加本局答對題數
+  if (previousAttempts === 0) firstTryCorrectCount += 1; // 記錄第一次就答對的題目
+  updateStampProgress(); // 更新左上角答對進度
+  emitMultiplayerProgress(); // 將新答題進度同步到伺服器排行榜
+  quizFeedback.removeClass("incorrect"); // 移除錯誤提示樣式
+  if (isBonus) { // 處理第六題加碼題答對
+    if (completionMessage) completionMessage.html("🎉 六題全部答對，多人探索完成！"); // 顯示六題全對完成訊息
+    quizFeedback.html("✓ 答對了！本局挑戰完成。"); // 顯示最後一題正確回饋
+    quizAnswerButtons.forEach((button) => button.hide()); // 答對後隱藏選項避免重複作答
+    quizContinueButton.show(); // 顯示返回探索的按鈕
+    return; // 結束加碼題答題流程
+  } // 結束第六題完成處理
+  if (locationText) locationText.html(`<strong>${String(activeStampIndex + 1).padStart(2, "0")}　${stamp.name}</strong><br>${stamp.description}`); // 顯示答對地點的簡介
+  if (stamps.every((item) => item.collected)) { // 判斷五個地圖集章點是否全部完成
+    if (completionMessage) completionMessage.html("五個地圖集章完成！再答一題完成多人挑戰。"); // 提示尚有最後一題加碼挑戰
+    activeStampIndex = -2; // 切換至不對應新地圖點的第六題
+    quizTitle.html("加碼挑戰　06"); // 顯示最後一題標題
+    quizPrompt.html(bonusQuestion.question); // 顯示第六題數學問題
+    quizAnswerButtons.forEach((button, optionIndex) => { button.html(`${String.fromCharCode(65 + optionIndex)}.　${bonusQuestion.options[optionIndex]}`); button.show(); }); // 顯示第六題四個選項
+    quizFeedback.html("✓ 前五題全對，再答對最後一題即可完成多人挑戰。"); // 提示目前累積進度
+    quizContinueButton.hide(); // 答對第六題前不允許關閉挑戰面板
+    return; // 等待玩家完成第六題
+  } // 結束五個地圖集章點完成處理
+  quizFeedback.html("✓ 答對了！集章完成。"); // 顯示正確答案回饋
+  quizAnswerButtons.forEach((button) => button.hide()); // 答對後隱藏選項避免重複作答
+  quizContinueButton.show(); // 顯示返回探索的按鈕
+}; // 結束答題與集章狀態更新
+const collectReachedStamps = () => { // 檢查玩家是否走進尚未答題的集章圈
+  if (activeStampIndex !== -1) return; // 題目開啟時先完成作答再繼續探索
+  const reachedIndex = stamps.findIndex((stamp) => !stamp.collected && Math.hypot(playerCharacter.position.x - stamp.position[0], playerCharacter.position.z - stamp.position[2]) <= 0.62); // 找出玩家抵達的未完成集章點
+  if (reachedIndex !== -1) showStampQuestion(reachedIndex); // 抵達後出示該地點的數學題目
+}; // 結束集章點抵達判定
+const setMultiplayerStatus = (message, isError = false) => { // 更新多人連線狀態訊息
+  if (!multiplayerStatus) return; // 介面尚未建立時略過狀態更新
+  multiplayerStatus.elt.textContent = message; // 以純文字顯示伺服器訊息避免解讀 HTML
+  multiplayerStatus.removeClass("error"); // 清除先前的錯誤顏色
+  if (isError) multiplayerStatus.addClass("error"); // 發生錯誤時套用醒目樣式
+}; // 結束多人連線狀態更新
+const getPlayerAppearance = () => { // 取得本機玩家目前的外觀設定
+  const appearance = playerCharacter.userData.appearance; // 讀取本機角色目前自訂外觀
+  return { shirtColor: `#${appearance.shirt.color.getHexString()}`, hairColor: `#${appearance.hair.color.getHexString()}`, hat: appearance.hat.visible, backpack: appearance.backpack.visible, pet: appearance.pet.visible }; // 回傳 MP 自訂訊息使用的外觀資料
+}; // 結束本機玩家外觀資料整理
+const broadcastPlayerAppearance = () => { // 將本機角色外觀同步給其他玩家
+  if (window.MP && MP.joined) MP.send("appearance", getPlayerAppearance()); // 透過 MP.send 傳送自訂外觀訊息
+}; // 結束本機玩家外觀同步
+const appendChatMessage = (message) => { // 將伺服器聊天訊息安全加入聊天視窗
+  if (!multiplayerChatLog || !message) return; // 聊天介面未建立或訊息無效時略過
+  const item = document.createElement("li"); // 建立單則聊天訊息
+  const name = typeof message.name === "string" ? message.name : "系統"; // 取得伺服器提供的發訊者名稱
+  const text = typeof message.text === "string" ? message.text : ""; // 取得伺服器提供的純文字內容
+  item.textContent = message.sys ? text : `${name}：${text}`; // 以純文字呈現內容避免執行訊息中的 HTML
+  multiplayerChatLog.elt.appendChild(item); // 將訊息加入聊天清單
+  while (multiplayerChatLog.elt.children.length > 30) multiplayerChatLog.elt.firstElementChild.remove(); // 限制畫面只保留最近三十則訊息
+  multiplayerChatLog.elt.scrollTop = multiplayerChatLog.elt.scrollHeight; // 捲動至最新聊天訊息
+}; // 結束聊天訊息顯示
+const sendJoinRequest = () => { // 依暱稱及角色編號連接老師的多人伺服器
+  if (!window.MP || !multiplayerNicknameInput || !multiplayerCharacterSelect) { setMultiplayerStatus("找不到老師提供的 mp.js，請確認 GitHub Pages 可載入伺服器。", true); return; } // 缺少 MP 工具時清楚提示
+  const nickname = multiplayerNicknameInput.value().trim(); // 讀取玩家暱稱並移除前後空白
+  const look = Number(multiplayerCharacterSelect.value()); // 讀取 MP 角色外觀編號
+  updatePlayerName(nickname); // 即時更新本機角色頭頂暱稱
+  setMultiplayerStatus("正在加入全班共用伺服器…"); // 提示玩家正在重新加入
+  MP.connect(SERVER_URL, { name: nickname, look, room: "" }); // 依老師 MP API 加入預設 GitHub Pages 共用房間
+}; // 結束多人遊戲加入要求
+const createRemotePet = () => { // 為遠端玩家建立簡潔的跟隨寵物
+  const companion = new THREE.Group(); // 建立遠端寵物群組
+  companion.position.set(0.52, 0, -0.22); // 將遠端寵物放在玩家身旁
+  companion.scale.setScalar(0.72); // 將遠端寵物縮放成角色比例
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.2, 9, 7), material("#d89a5b", 0.9)); // 建立遠端寵物身體
+  body.scale.set(1.1, 0.82, 1.28); // 調整遠端寵物身體比例
+  body.position.set(0, 0.36, -0.05); // 將遠端寵物身體放在腳部上方
+  companion.add(body); // 將寵物身體加入遠端寵物群組
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 9, 7), material("#e8b878", 0.88)); // 建立遠端寵物頭部
+  head.position.set(0, 0.43, 0.17); // 將遠端寵物頭部放在身體前方
+  companion.add(head); // 將寵物頭部加入遠端寵物群組
+  return companion; // 回傳遠端寵物供角色加入
+}; // 結束遠端寵物建立
+const updateRemotePlayers = (players) => { // 依伺服器同步資料建立或更新其他玩家角色
+  if (!Array.isArray(players)) return; // 忽略格式錯誤的位置快照
+  const onlineIds = new Set(); // 記錄目前仍在線上的遠端玩家
+  players.forEach((player) => { // 逐一處理伺服器傳來的玩家位置
+    if (!player || typeof player.id !== "string" || player.id === localPlayerId || player.me || !Number.isInteger(player.look) || !Number.isFinite(player.x) || !Number.isFinite(player.z)) return; // 略過本機玩家與格式錯誤資料
+    onlineIds.add(player.id); // 標記遠端玩家仍在線上
+    let remote = remotePlayers.get(player.id); // 查找已建立的遠端角色
+    const outfit = remoteOutfits[player.look] || remoteOutfits[0]; // 依 MP look 編號選擇遠端角色配色
+    const appearance = remoteAppearances.get(player.id) || {}; // 取得 MP 自訂訊息同步的外觀或預設設定
+    const shirtColor = appearance.shirtColor || outfit[0]; // 使用玩家自訂上衣顏色或角色預設色
+    const hairColor = appearance.hairColor || outfit[1]; // 使用玩家自訂頭髮顏色或角色預設色
+    const hasHat = typeof appearance.hat === "boolean" ? appearance.hat : player.look % 2 === 0; // 取得帽子顯示狀態
+    const hasBackpack = typeof appearance.backpack === "boolean" ? appearance.backpack : player.look % 3 === 0; // 取得背包顯示狀態
+    const hasPet = appearance.pet === true; // 取得寵物顯示狀態
+    if (!remote) { // 首次看見此玩家時建立其角色模型
+      const character = makeChibi({ position: [player.x, player.z], shirtColor, hairColor, hat: true, backpack: true, hatColor: "#e5b64a", speed: 0 }); // 建立浮島中的遠端玩家角色
+      character.userData.walk.isPlayer = true; // 停止遠端角色自動沿島上居民路線行走
+      character.userData.walk.isMoving = false; // 設定遠端角色初始為站立
+      character.userData.walk.stepPhase = 0; // 初始化遠端角色步態
+      character.userData.appearance.hat.visible = hasHat; // 套用遠端玩家帽子設定
+      character.userData.appearance.backpack.visible = hasBackpack; // 套用遠端玩家背包設定
+      const nameTag = createNameTag(player.name); // 建立遠端角色暱稱標籤
+      character.add(nameTag.sprite); // 將暱稱顯示在遠端角色頭頂
+      remote = { character, nameTag, targetX: player.x, targetZ: player.z, facing: player.r || 0, pet: null }; // 保存遠端角色模型與同步目標
+      remotePlayers.set(player.id, remote); // 記錄遠端玩家角色
+    } // 結束遠端角色首次建立
+    remote.targetX = player.x; // 更新遠端角色目標水平座標
+    remote.targetZ = player.z; // 更新遠端角色目標深度座標
+    remote.facing = Number.isFinite(player.r) ? player.r : 0; // 更新遠端角色面向角度
+    remote.character.userData.appearance.shirt.color.set(shirtColor); // 更新遠端玩家上衣配色
+    remote.character.userData.appearance.hair.color.set(hairColor); // 更新遠端玩家頭髮配色
+    remote.character.userData.appearance.hat.visible = hasHat; // 更新遠端玩家帽子顯示
+    remote.character.userData.appearance.backpack.visible = hasBackpack; // 更新遠端玩家背包顯示
+    if (hasPet && !remote.pet) { remote.pet = createRemotePet(); remote.character.add(remote.pet); } // 玩家帶寵物時加入遠端寵物模型
+    if (!hasPet && remote.pet) { remote.character.remove(remote.pet); remote.pet = null; } // 玩家不帶寵物時移除遠端寵物模型
+    remote.nameTag.update(player.name); // 同步更新遠端角色暱稱
+  }); // 完成目前所有遠端玩家更新
+  for (const [id, remote] of remotePlayers) { // 移除已離線玩家的場景角色
+    if (onlineIds.has(id)) continue; // 保留仍在線上的玩家
+    scene.remove(remote.character); // 從浮島場景移除離線玩家角色
+    const walkerIndex = walkers.indexOf(remote.character.userData.walk); // 找出離線角色的步態更新項目
+    if (walkerIndex !== -1) walkers.splice(walkerIndex, 1); // 停止更新已離線角色的動畫
+    remotePlayers.delete(id); // 清除離線玩家快取
+  } // 完成離線玩家清理
+}; // 結束遠端玩家同步
+const updateRemotePlayerMotion = (deltaTime) => { // 平滑更新遠端玩家位置與行走動畫
+  const smoothing = 1 - Math.exp(-14 * deltaTime); // 依影格時間計算位置平滑係數
+  remotePlayers.forEach((remote) => { // 逐一平滑移動遠端角色
+    const character = remote.character; // 讀取遠端角色模型
+    const distance = Math.hypot(remote.targetX - character.position.x, remote.targetZ - character.position.z); // 計算遠端角色與目標位置的距離
+    character.position.x = THREE.MathUtils.lerp(character.position.x, remote.targetX, smoothing); // 平滑更新遠端角色水平位置
+    character.position.z = THREE.MathUtils.lerp(character.position.z, remote.targetZ, smoothing); // 平滑更新遠端角色深度位置
+    character.rotation.y = remote.facing; // 依伺服器資料更新遠端角色面向
+    character.userData.walk.isMoving = distance > 0.035; // 只有移動時播放遠端角色步態
+  }); // 完成遠端角色位置更新
+}; // 結束遠端玩家移動動畫
+const updateMultiplayerRank = (rankings) => { // 更新多人遊戲排行榜
+  if (!multiplayerRankList) return; // 排行榜介面尚未準備好時略過
+  const list = multiplayerRankList.elt; // 取得原生排行榜清單元素
+  list.replaceChildren(); // 清除上一份排行榜內容
+  const entries = Array.isArray(rankings) ? rankings : rankings && Array.isArray(rankings.players) ? rankings.players : []; // 讀取 MP 排行榜中的玩家清單
+  entries.forEach((player) => { // 逐一建立玩家排名項目
+    const item = document.createElement("li"); // 建立單一排名清單項目
+    const name = player.name || player.nickname || "玩家"; // 取得 MP 排行榜中的玩家名稱
+    const progress = Number.isFinite(player.n) ? player.n : Number.isFinite(player.correctCount) ? player.correctCount : 0; // 取得排行榜中的答題進度
+    item.textContent = `${name}：${player.done ? "已完成" : `${progress} / 6 題`}`; // 以純文字呈現玩家成績
+    list.appendChild(item); // 將排名項目加入排行榜
+  }); // 完成排行榜繪製
+}; // 結束多人排行榜更新
+const initializeMultiplayer = () => { // 初始化老師 MP 共用多人連線工具
+  if (!window.MP) { setMultiplayerStatus("無法載入老師提供的 mp.js，請確認伺服器網址可連線。", true); return; } // 找不到 MP 工具時明確顯示載入錯誤
+  MP.on("status", (status, message) => { setMultiplayerStatus(message || status, status === "error" || status === "offline"); }); // 顯示 MP 狀態事件回報
+  MP.on("welcome", (info) => { localPlayerId = info.id; broadcastPlayerAppearance(); emitMultiplayerProgress(); }); // 收到 MP 加入確認後同步外觀與題目進度
+  MP.on("players", (players) => { updateRemotePlayers(players); updateMultiplayerRank(players); }); // 同步遠端角色與全班即時答題進度
+  MP.on("rank", updateMultiplayerRank); // 接收老師伺服器排行榜資料
+  MP.on("chat", appendChatMessage); // 接收 MP 聊天訊息
+  MP.onMessage("appearance", (appearance, from) => { // 接收其他玩家透過 MP.send 傳送的自訂外觀
+    if (typeof from !== "string" || !appearance || typeof appearance !== "object") return; // 忽略格式錯誤的自訂訊息
+    const validColor = (value) => typeof value === "string" && /^#[\da-f]{6}$/iu.test(value); // 驗證自訂外觀顏色
+    if (!validColor(appearance.shirtColor) || !validColor(appearance.hairColor) || typeof appearance.hat !== "boolean" || typeof appearance.backpack !== "boolean" || typeof appearance.pet !== "boolean") return; // 忽略不完整或無效的角色外觀
+    remoteAppearances.set(from, appearance); // 保存遠端玩家外觀
+    if (MP.players) updateRemotePlayers([...MP.players.values()]); // 立即套用到已建立的遠端角色
+  }); // 結束自訂外觀訊息接收
+  const nickname = multiplayerNicknameInput.value().trim() || "小旅人"; // 取得預設或自訂玩家暱稱
+  const look = Number(multiplayerCharacterSelect.value()); // 取得目前選擇的 MP 角色外觀編號
+  MP.connect(SERVER_URL, { name: nickname, look, room: "" }); // 自動連接老師全班共用伺服器與預設房間
+}; // 結束多人連線初始化
 const raycaster = new THREE.Raycaster(); // 建立平台點選判定工具
 const pointer = new THREE.Vector2(); // 建立滑鼠或觸控座標容器
 renderer.domElement.addEventListener("pointerdown", (event) => { // 監聽場景點擊以選取平台
@@ -688,9 +974,15 @@ const updateCameraFollow = (deltaTime) => { // 平滑移動相機與控制器目
 }; // 結束相機平滑追蹤
 const updatePlayer = (p, deltaTime) => { // 在 p5 主迴圈中更新玩家輸入、路線與集章狀態
   controls.update(); // 先套用使用者相機拖曳或自動旋轉操作
-  const keyboardUsed = updateKeyboardMovement(p, deltaTime); // 依方向鍵輸入移動玩家
-  if (!keyboardUsed) updateAutoMovement(deltaTime); // 沒有方向鍵時沿滑鼠指定路線行走
+  const keyboardUsed = activeStampIndex === -1 && updateKeyboardMovement(p, deltaTime); // 題目開啟時暫停方向鍵移動
+  if (activeStampIndex === -1 && !keyboardUsed) updateAutoMovement(deltaTime); // 題目開啟時暫停自動行走
+  if (activeStampIndex !== -1) { autoPath = []; playerWalk.isMoving = false; } // 作答期間停在集章點
   collectReachedStamps(); // 偵測角色是否進入任一集章圓圈
+  updateRemotePlayerMotion(deltaTime); // 平滑更新其他玩家角色的位置與步態
+  if (window.MP && MP.joined && p.millis() - lastPositionSentAt >= 100) { // 依 MP 節流規格每 0.1 秒回報本機位置
+    MP.move(playerCharacter.position.x, playerCharacter.position.z, playerCharacter.rotation.y); // 使用老師 MP API 傳送位置及面向
+    lastPositionSentAt = p.millis(); // 記錄本次位置同步時間
+  } // 結束定時玩家位置同步
   updateCameraFollow(deltaTime); // 平滑追蹤角色目前位置
   controls.update(); // 套用相機追蹤後的控制器狀態
   animateWalk(walkers, p.millis() / 1000); // 在 p5 主迴圈中更新玩家與島民步態
@@ -749,16 +1041,115 @@ new p5((p) => { // 使用 p5.js 建立場景資訊與操作介面
     const note = p.createP("從中央公園出發，漫遊雙城、科技城與田園農村。"); // 建立五島主題簡介文字
     note.class("brand-note"); // 套用介紹文字樣式
     note.parent(brand); // 將簡介放入介紹卡
+    const characterPanel = p.createDiv(""); // 建立玩家角色設定面板
+    characterPanel.class("character-card"); // 套用角色設定卡外觀
+    characterPanel.parent(layer); // 將角色設定卡放入介面容器
+    const characterHeading = p.createElement("h2", "打造你的角色"); // 建立角色設定標題
+    characterHeading.class("control-heading"); // 套用面板標題樣式
+    characterHeading.parent(characterPanel); // 將標題放入角色設定卡
+    const nicknameLabel = p.createElement("label", "玩家暱稱"); // 建立暱稱欄位標籤
+    nicknameLabel.class("field-label"); // 套用欄位標籤樣式
+    nicknameLabel.parent(characterPanel); // 將暱稱標籤放入角色設定卡
+    const nicknameInput = p.createInput("小旅人", "text"); // 建立玩家暱稱輸入欄位
+    nicknameInput.class("text-input"); // 套用文字輸入欄位樣式
+    nicknameInput.attribute("maxlength", "24"); // 預留最多十二個雙位元 Unicode 字元的輸入空間
+    nicknameInput.attribute("aria-label", "玩家暱稱"); // 提供暱稱欄位的輔助標籤
+    nicknameInput.parent(characterPanel); // 將暱稱欄位放入角色設定卡
+    multiplayerNicknameInput = nicknameInput; // 保存暱稱欄位供多人加入使用
+    nicknameInput.input(() => { // 輸入時更新角色暱稱並限制為十二個 Unicode 字元
+      const nickname = Array.from(nicknameInput.value()).slice(0, 12).join(""); // 依 Unicode 字元數裁切暱稱
+      if (nickname !== nicknameInput.value()) nicknameInput.value(nickname); // 超過限制時修正欄位內容
+      updatePlayerName(nickname); // 即時更新角色頭頂暱稱
+    }); // 結束暱稱欄位事件
+    const characterLabel = p.createElement("label", "角色編號"); // 建立多人角色選單標籤
+    characterLabel.class("field-label"); // 套用欄位標籤樣式
+    characterLabel.parent(characterPanel); // 將角色標籤放入設定卡
+    multiplayerCharacterSelect = p.createSelect(); // 建立多人角色編號選單
+    multiplayerCharacterSelect.class("text-input"); // 沿用文字輸入欄位外觀
+    ["角色 1・暖橘", "角色 2・湖水藍", "角色 3・青綠", "角色 4・金黃", "角色 5・草綠", "角色 6・珊瑚紅"].forEach((label, index) => multiplayerCharacterSelect.option(label, String(index))); // 提供伺服器支援的六種角色編號
+    multiplayerCharacterSelect.selected("0"); // 預設選取第一種角色
+    multiplayerCharacterSelect.attribute("aria-label", "多人遊戲角色編號"); // 提供角色選單的輔助標籤
+    multiplayerCharacterSelect.parent(characterPanel); // 將角色選單放入設定卡
+    const joinButton = p.createButton("加入／更新多人角色"); // 建立多人遊戲加入按鈕
+    joinButton.class("control-button primary"); // 套用主要按鈕樣式
+    joinButton.parent(characterPanel); // 將加入按鈕放入角色設定卡
+    joinButton.mousePressed(sendJoinRequest); // 以目前暱稱和 look 編號重新加入 MP 房間
+    multiplayerStatus = p.createP("正在連線至多人伺服器…"); // 建立即時連線狀態文字
+    multiplayerStatus.class("multiplayer-status"); // 套用多人狀態樣式
+    multiplayerStatus.parent(characterPanel); // 將狀態文字放入設定卡
+    const rankHeading = p.createElement("h3", "多人排行榜"); // 建立排行榜標題
+    rankHeading.class("control-heading multiplayer-heading"); // 套用多人區塊標題樣式
+    rankHeading.parent(characterPanel); // 將排行榜標題放入設定卡
+    multiplayerRankList = p.createElement("ol", ""); // 建立多人排行榜清單
+    multiplayerRankList.class("multiplayer-rank"); // 套用排行榜清單樣式
+    multiplayerRankList.parent(characterPanel); // 將排行榜清單放入設定卡
+    const chatHeading = p.createElement("h3", "全班聊天"); // 建立多人聊天標題
+    chatHeading.class("control-heading multiplayer-heading"); // 套用多人區塊標題樣式
+    chatHeading.parent(characterPanel); // 將聊天標題放入設定卡
+    multiplayerChatLog = p.createElement("ul", ""); // 建立聊天訊息清單
+    multiplayerChatLog.class("multiplayer-chat-log"); // 套用聊天訊息區樣式
+    multiplayerChatLog.attribute("aria-live", "polite"); // 讓輔助技術讀出最新聊天訊息
+    multiplayerChatLog.parent(characterPanel); // 將聊天訊息區放入設定卡
+    multiplayerChatInput = p.createInput("", "text"); // 建立多人聊天文字輸入欄
+    multiplayerChatInput.class("text-input"); // 套用文字欄位樣式
+    multiplayerChatInput.attribute("maxlength", "120"); // 限制單則聊天訊息長度
+    multiplayerChatInput.attribute("placeholder", "輸入訊息…"); // 提示玩家輸入聊天內容
+    multiplayerChatInput.attribute("aria-label", "多人聊天訊息"); // 提供聊天欄位的輔助標籤
+    multiplayerChatInput.parent(characterPanel); // 將聊天輸入欄放入設定卡
+    const chatButton = p.createButton("傳送訊息"); // 建立聊天傳送按鈕
+    chatButton.class("control-button"); // 套用一般按鈕樣式
+    chatButton.parent(characterPanel); // 將聊天按鈕放入設定卡
+    const sendChatMessage = () => { // 透過老師 MP API 傳送聊天訊息
+      const text = multiplayerChatInput.value().trim(); // 讀取並清理聊天文字
+      if (!text) return; // 忽略空白訊息
+      if (!window.MP || !MP.joined) { setMultiplayerStatus("請先連上多人伺服器再聊天。", true); return; } // 未連線時顯示明確提示
+      MP.chat(text); // 使用 MP.chat 傳送全班聊天訊息
+      multiplayerChatInput.value(""); // 清空已傳送的訊息輸入欄
+    }; // 結束聊天訊息傳送
+    chatButton.mousePressed(sendChatMessage); // 點擊按鈕傳送聊天訊息
+    multiplayerChatInput.elt.addEventListener("keydown", (event) => { if (event.key === "Enter") sendChatMessage(); }); // 按 Enter 傳送聊天訊息
+    const makeColorField = (labelText, initialColor, onChange) => { // 建立可共用的角色色彩設定欄位
+      const row = p.createDiv(""); // 建立單一色彩欄位列
+      row.class("color-row"); // 套用色彩欄位排列樣式
+      row.parent(characterPanel); // 將色彩欄位列放入角色設定卡
+      const label = p.createElement("label", labelText); // 建立色彩欄位標籤
+      label.class("field-label"); // 套用欄位標籤樣式
+      label.parent(row); // 將標籤放入欄位列
+      const picker = p.createColorPicker(initialColor); // 建立角色色彩選擇器
+      picker.class("color-input"); // 套用色彩選擇器樣式
+      picker.attribute("aria-label", labelText); // 提供色彩選擇器的輔助標籤
+      picker.parent(row); // 將色彩選擇器放入欄位列
+      picker.input(() => { onChange(picker.value()); broadcastPlayerAppearance(); }); // 選色時更新角色材質並同步至其他玩家
+    }; // 結束共用色彩欄位建立
+    makeColorField("上衣顏色", "#e96f58", (color) => playerCharacter.userData.appearance.shirt.color.set(color)); // 加入上衣顏色選擇
+    makeColorField("頭髮顏色", "#45312c", (color) => playerCharacter.userData.appearance.hair.color.set(color)); // 加入頭髮顏色選擇
+    const hatToggle = p.createCheckbox("戴帽子", true); // 建立帽子顯示切換
+    hatToggle.class("toggle-option"); // 套用核取選項樣式
+    hatToggle.attribute("aria-label", "是否戴帽子"); // 提供帽子選項的輔助標籤
+    hatToggle.parent(characterPanel); // 將帽子選項放入角色設定卡
+    hatToggle.changed(() => { playerCharacter.userData.appearance.hat.visible = hatToggle.checked(); broadcastPlayerAppearance(); }); // 即時切換帽子並同步外觀
+    const backpackToggle = p.createCheckbox("背背包", true); // 建立背包顯示切換
+    backpackToggle.class("toggle-option"); // 套用核取選項樣式
+    backpackToggle.attribute("aria-label", "是否背背包"); // 提供背包選項的輔助標籤
+    backpackToggle.parent(characterPanel); // 將背包選項放入角色設定卡
+    backpackToggle.changed(() => { playerCharacter.userData.appearance.backpack.visible = backpackToggle.checked(); broadcastPlayerAppearance(); }); // 即時切換背包並同步外觀
+    const petToggle = p.createCheckbox("帶著寵物", false); // 建立寵物同行切換
+    petToggle.class("toggle-option"); // 套用核取選項樣式
+    petToggle.attribute("aria-label", "是否帶著寵物"); // 提供寵物選項的輔助標籤
+    petToggle.parent(characterPanel); // 將寵物選項放入角色設定卡
+    petToggle.changed(() => { playerCharacter.userData.appearance.pet.visible = petToggle.checked(); broadcastPlayerAppearance(); }); // 即時切換寵物並同步外觀
+    initializeMultiplayer(); // 在角色外觀控制項建立後連接老師的全班伺服器
     const panel = p.createDiv(""); // 建立右下角操作面板
     panel.class("control-card"); // 套用操作面板外觀
     panel.parent(layer); // 將操作面板放入 p5 介面容器
     const heading = p.createElement("h2", "場景導覽"); // 建立操作面板標題
     heading.class("control-heading"); // 套用操作面板標題樣式
     heading.parent(panel); // 將操作標題放入面板
-    stampProgress = p.createP("集章進度　0 / 5"); // 建立左上角集章進度文字
+    stampProgress = p.createP(""); // 建立左上角集章進度文字
     stampProgress.class("stamp-progress"); // 套用集章進度樣式
     stampProgress.parent(brand); // 將集章進度放入左上角標題卡
     stampProgressLabel = stampProgress; // 將進度文字保存給集章狀態更新函式
+    updateStampProgress(); // 顯示五個集章點的初始答題狀態
     const resetButton = p.createButton("重設視角"); // 建立重設相機操作按鈕
     resetButton.class("control-button primary"); // 套用主要按鈕外觀
     resetButton.parent(panel); // 將重設按鈕放入面板
@@ -781,12 +1172,46 @@ new p5((p) => { // 使用 p5.js 建立場景資訊與操作介面
     locationDescription = p.createDiv(""); // 建立畫面下方的地點說明面板
     locationDescription.class("location-card"); // 套用地點說明面板樣式
     locationDescription.parent(layer); // 將地點說明面板放入介面容器
-    locationText = p.createDiv("點擊白色地點標籤或地面，導覽員就會出發。"); // 建立可替換內容的地點說明元素
+    locationText = p.createDiv("走近橘色圓圈回答數學題，答對即可集章。"); // 建立可替換內容的地點說明元素
     locationText.parent(locationDescription); // 將地點說明內容放入面板
     completionMessage = p.createDiv(""); // 建立集章完成提示文字
     completionMessage.class("completion-message"); // 套用完成提示樣式
     completionMessage.parent(locationDescription); // 將完成提示放入地點說明面板
-    const tip = p.createDiv("方向鍵移動　·　點擊地面前往　·　點白色標籤集章"); // 建立方向鍵與集章操作提示
+    quizPanel = p.createDiv(""); // 建立抵達集章點後顯示的答題面板
+    quizPanel.class("quiz-card"); // 套用數學題目面板樣式
+    quizPanel.attribute("role", "dialog"); // 標記面板為對話框
+    quizPanel.attribute("aria-modal", "true"); // 告知輔助技術題目面板為目前互動焦點
+    quizPanel.parent(layer); // 將答題面板放入介面容器
+    quizTitle = p.createElement("h2", ""); // 建立題目地點標題
+    quizTitle.class("quiz-title"); // 套用題目標題樣式
+    quizTitle.parent(quizPanel); // 將題目標題放入答題面板
+    quizPrompt = p.createP(""); // 建立數學題目文字
+    quizPrompt.class("quiz-prompt"); // 套用題目文字樣式
+    quizPrompt.parent(quizPanel); // 將題目放入答題面板
+    const quizOptions = p.createDiv(""); // 建立四個答案選項的容器
+    quizOptions.class("quiz-options"); // 套用選項排列樣式
+    quizOptions.parent(quizPanel); // 將選項容器放入答題面板
+    quizAnswerButtons = []; // 初始化四個答案按鈕
+    for (let optionIndex = 0; optionIndex < 4; optionIndex += 1) { // 建立四個數學選擇題按鈕
+      const answerButton = p.createButton(""); // 建立單一答案按鈕
+      answerButton.class("quiz-option"); // 套用答案按鈕樣式
+      answerButton.parent(quizOptions); // 將答案按鈕放入選項容器
+      answerButton.mousePressed(() => submitStampAnswer(optionIndex)); // 點選後檢查答案
+      quizAnswerButtons.push(answerButton); // 保存按鈕供不同題目重用
+    } // 完成四個答案選項
+    quizFeedback = p.createP(""); // 建立答題正誤訊息
+    quizFeedback.class("quiz-feedback"); // 套用答題訊息樣式
+    quizFeedback.parent(quizPanel); // 將答題訊息放入面板
+    quizContinueButton = p.createButton("繼續探索"); // 建立答對後返回地圖的按鈕
+    quizContinueButton.class("control-button primary quiz-continue"); // 套用繼續探索按鈕樣式
+    quizContinueButton.parent(quizPanel); // 將繼續探索按鈕放入答題面板
+    quizContinueButton.mousePressed(() => { // 設定答題完成後返回探索
+      quizPanel.hide(); // 關閉數學題目面板
+      quizFeedback.html(""); // 清空答題提示
+      activeStampIndex = -1; // 清除目前作答的集章點
+    }); // 結束繼續探索按鈕事件
+    quizPanel.hide(); // 初始隱藏答題面板
+    const tip = p.createDiv("方向鍵移動　·　走近圓圈挑戰數學題"); // 建立方向鍵與答題操作提示
     tip.class("tip-pill"); // 套用操作提示膠囊樣式
     tip.parent(layer); // 將提示放入 p5 介面容器
   }; // 結束 p5 初始化設定
